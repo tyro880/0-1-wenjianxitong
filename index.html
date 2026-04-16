@@ -737,13 +737,14 @@
                     </div>
                     
                     <!-- 课程列表 -->
-                    <div v-if="courses.length > 0" class="grid-container">
-                        <div v-for="course in courses" :key="course.id" class="card course-card">
+                    <div v-if="teacherCourses.length > 0" class="grid-container">
+                        <div v-for="course in teacherCourses" :key="course.id" class="card course-card">
                             <h3 class="course-title">{{ course.name }}</h3>
                             <p class="course-desc">{{ course.description }}</p>
                             <div class="course-meta">
                                 <span>📅 开课时间：{{ course.startTime }}</span>
-                                <span>👥 已加入：{{ getEnrolledStudents(course.id).length }} 人</span>
+                                <span>� 结课时间：{{ course.endTime }}</span>
+                                <span>�� 已加入：{{ getEnrolledStudents(course.id).length }} 人</span>
                                 <span>📄 课件：{{ course.courseware ? '已发布' : '未发布' }}</span>
                             </div>
                             <div class="course-actions">
@@ -787,6 +788,7 @@
                                 <div class="course-meta">
                                     <span>👨‍🏫 教师：{{ course.teacherName }}</span>
                                     <span>📅 开课时间：{{ course.startTime }}</span>
+                                    <span>📅 结课时间：{{ course.endTime }}</span>
                                 </div>
                                 <div class="course-actions">
                                     <button @click="joinCourse(course.id)" class="btn-primary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
@@ -807,6 +809,7 @@
                                 <div class="course-meta">
                                     <span>👨‍🏫 教师：{{ enrollment.course.teacherName }}</span>
                                     <span>📅 开课时间：{{ enrollment.course.startTime }}</span>
+                                    <span>📅 结课时间：{{ enrollment.course.endTime }}</span>
                                 </div>
                                 <div style="margin-top: 1rem; display: flex; align-items: center; gap: 0.5rem;">
                                     <span :class="['status-badge', enrollment.completed ? 'success' : 'warning']">
@@ -855,11 +858,12 @@
                     </div>
                     
                     <!-- 考试列表 -->
-                    <div v-if="exams.length > 0" class="grid-container">
-                        <div v-for="exam in exams" :key="exam.id" class="card course-card">
+                    <div v-if="teacherExams.length > 0" class="grid-container">
+                        <div v-for="exam in teacherExams" :key="exam.id" class="card course-card">
                             <h3 class="course-title">{{ exam.title }}</h3>
                             <div class="course-meta">
                                 <span>📖 课程：{{ exam.courseName }}</span>
+                                <span>📅 考试时间：{{ exam.examTime }}</span>
                                 <span>📝 题目数量：{{ exam.questions.length }} 题</span>
                                 <span>📊 总分：{{ getExamTotalScore(exam) }} 分</span>
                                 <span>👥 已完成：{{ getExamSubmissions(exam.id).length }} 人</span>
@@ -901,7 +905,8 @@
                                 <div class="course-meta">
                                     <span>📖 课程：{{ exam.courseName }}</span>
                                     <span>👨‍🏫 教师：{{ exam.teacherName }}</span>
-                                    <span>📝 题目数量：{{ exam.questions.length }} 题</span>
+                                    <span>� 考试时间：{{ exam.examTime }}</span>
+                                    <span>�📝 题目数量：{{ exam.questions.length }} 题</span>
                                     <span>📊 总分：{{ getExamTotalScore(exam) }} 分</span>
                                 </div>
                                 <div class="course-actions">
@@ -1114,6 +1119,11 @@
                         <input type="date" v-model="newCourse.startTime" class="form-input" required>
                     </div>
                     
+                    <div class="form-group">
+                        <label class="form-label">结课时间 *</label>
+                        <input type="date" v-model="newCourse.endTime" class="form-input" required>
+                    </div>
+                    
                     <div class="btn-group">
                         <button type="button" @click="showCreateCourseModal = false" class="btn-secondary">
                             取消
@@ -1236,10 +1246,15 @@
                         <label class="form-label">关联课程 *</label>
                         <select v-model="newExam.courseId" class="form-input" required>
                             <option value="">请选择课程</option>
-                            <option v-for="course in courses" :key="course.id" :value="course.id">
+                            <option v-for="course in teacherCourses" :key="course.id" :value="course.id">
                                 {{ course.name }}
                             </option>
                         </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">考试时间 *</label>
+                        <input type="datetime-local" v-model="newExam.examTime" class="form-input" required>
                     </div>
                     
                     <!-- 题目列表 -->
@@ -1514,7 +1529,8 @@
                 const newCourse = reactive({
                     name: '',
                     description: '',
-                    startTime: ''
+                    startTime: '',
+                    endTime: ''
                 });
                 
                 const coursewareForm = reactive({
@@ -1536,6 +1552,7 @@
                 const newExam = reactive({
                     title: '',
                     courseId: '',
+                    examTime: '',
                     questions: []
                 });
                 
@@ -1755,7 +1772,7 @@
                 
                 // 创建课程
                 const createCourse = () => {
-                    if (!newCourse.name.trim() || !newCourse.description.trim() || !newCourse.startTime) {
+                    if (!newCourse.name.trim() || !newCourse.description.trim() || !newCourse.startTime || !newCourse.endTime) {
                         showToast('请填写完整的课程信息', 'error');
                         return;
                     }
@@ -1765,6 +1782,7 @@
                         name: newCourse.name,
                         description: newCourse.description,
                         startTime: newCourse.startTime,
+                        endTime: newCourse.endTime,
                         teacherId: currentUser.value.id,
                         teacherName: currentUser.value.username,
                         courseware: null,
@@ -1777,6 +1795,7 @@
                     newCourse.name = '';
                     newCourse.description = '';
                     newCourse.startTime = '';
+                    newCourse.endTime = '';
                     showCreateCourseModal.value = false;
                     
                     showToast('课程创建成功', 'success');
@@ -1904,8 +1923,8 @@
                 
                 // 创建考试
                 const createExam = () => {
-                    if (!newExam.title.trim() || !newExam.courseId) {
-                        showToast('请填写考试名称并选择关联课程', 'error');
+                    if (!newExam.title.trim() || !newExam.courseId || !newExam.examTime) {
+                        showToast('请填写考试名称、选择关联课程并设置考试时间', 'error');
                         return;
                     }
                     
@@ -1936,6 +1955,7 @@
                         title: newExam.title,
                         courseId: newExam.courseId,
                         courseName: course ? course.name : '',
+                        examTime: newExam.examTime,
                         teacherId: currentUser.value.id,
                         teacherName: currentUser.value.username,
                         questions: newExam.questions.map(q => ({
@@ -1950,6 +1970,7 @@
                     
                     newExam.title = '';
                     newExam.courseId = '';
+                    newExam.examTime = '';
                     newExam.questions = [];
                     showCreateExamModal.value = false;
                     
