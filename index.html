@@ -864,6 +864,7 @@
                             <div class="course-meta">
                                 <span>📖 课程：{{ exam.courseName }}</span>
                                 <span>📅 考试时间：{{ exam.examTime }}</span>
+                                <span>⏱️ 时长：{{ exam.duration }} 分钟</span>
                                 <span>📝 题目数量：{{ exam.questions.length }} 题</span>
                                 <span>📊 总分：{{ getExamTotalScore(exam) }} 分</span>
                                 <span>👥 已完成：{{ getExamSubmissions(exam.id).length }} 人</span>
@@ -905,8 +906,9 @@
                                 <div class="course-meta">
                                     <span>📖 课程：{{ exam.courseName }}</span>
                                     <span>👨‍🏫 教师：{{ exam.teacherName }}</span>
-                                    <span>� 考试时间：{{ exam.examTime }}</span>
-                                    <span>�📝 题目数量：{{ exam.questions.length }} 题</span>
+                                    <span>📅 考试时间：{{ exam.examTime }}</span>
+                                    <span>⏱️ 时长：{{ exam.duration }} 分钟</span>
+                                    <span>📝 题目数量：{{ exam.questions.length }} 题</span>
                                     <span>📊 总分：{{ getExamTotalScore(exam) }} 分</span>
                                 </div>
                                 <div class="course-actions">
@@ -1257,6 +1259,15 @@
                         <input type="datetime-local" v-model="newExam.examTime" class="form-input" required>
                     </div>
                     
+                    <div class="form-group">
+                        <label class="form-label">考试时长（分钟）*</label>
+                        <input type="number" v-model.number="newExam.duration" class="form-input" 
+                               min="1" max="480" placeholder="请输入考试时长（分钟）" required>
+                        <div style="font-size: 0.75rem; color: #6b7280; margin-top: 0.25rem;">
+                            提示：建议设置 30-120 分钟，最长 480 分钟（8小时）
+                        </div>
+                    </div>
+                    
                     <!-- 题目列表 -->
                     <div style="margin-bottom: 1rem;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
@@ -1384,13 +1395,25 @@
         <!-- 考试答题模态框 -->
         <div v-if="showExamModal" class="modal-overlay" @click.self="confirmLeaveExam">
             <div class="modal-content" style="max-width: 900px; max-height: 95vh;">
-                <h3 class="modal-title">
-                    {{ currentExam?.title }}
-                </h3>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 2px solid #e5e7eb;">
+                    <h3 class="modal-title" style="margin-bottom: 0; padding-bottom: 0; border-bottom: none;">
+                        {{ currentExam?.title }}
+                    </h3>
+                    <div :style="{
+                        fontSize: '1.5rem',
+                        fontWeight: '700',
+                        color: remainingTime <= 60 ? '#dc2626' : (remainingTime <= 300 ? '#f59e0b' : '#2563eb'),
+                        padding: '0.5rem 1rem',
+                        borderRadius: '0.5rem',
+                        backgroundColor: remainingTime <= 60 ? '#fef2f2' : (remainingTime <= 300 ? '#fffbeb' : '#eff6ff')
+                    }">
+                        ⏱️ {{ formatRemainingTime(remainingTime) }}
+                    </div>
+                </div>
                 <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
                     <span>
                         课程：{{ currentExam?.courseName }} | 教师：{{ currentExam?.teacherName }} | 
-                        总分：{{ getExamTotalScore(currentExam) }} 分
+                        总分：{{ getExamTotalScore(currentExam) }} 分 | 时长：{{ currentExam?.duration }} 分钟
                     </span>
                     <span class="status-badge info">
                         📝 答题中
@@ -1549,10 +1572,16 @@
                 const currentSubmission = ref(null);
                 const examAnswers = ref([]);
                 
+                // 倒计时相关
+                const remainingTime = ref(0);
+                const timerInterval = ref(null);
+                const isTimerRunning = ref(false);
+                
                 const newExam = reactive({
                     title: '',
                     courseId: '',
                     examTime: '',
+                    duration: 60,
                     questions: []
                 });
                 
@@ -1579,6 +1608,63 @@
                         hour: '2-digit',
                         minute: '2-digit'
                     });
+                };
+                
+                // 格式化剩余时间（秒 -> 时:分:秒）
+                const formatRemainingTime = (seconds) => {
+                    const hours = Math.floor(seconds / 3600);
+                    const minutes = Math.floor((seconds % 3600) / 60);
+                    const secs = seconds % 60;
+                    
+                    let result = '';
+                    if (hours > 0) {
+                        result += `${hours}时`;
+                    }
+                    if (minutes > 0 || hours > 0) {
+                        result += `${minutes}分`;
+                    }
+                    result += `${secs}秒`;
+                    return result;
+                };
+                
+                // 开始倒计时
+                const startTimer = (durationMinutes) => {
+                    remainingTime.value = durationMinutes * 60;
+                    isTimerRunning.value = true;
+                    
+                    if (timerInterval.value) {
+                        clearInterval(timerInterval.value);
+                    }
+                    
+                    timerInterval.value = setInterval(() => {
+                        if (remainingTime.value > 0) {
+                            remainingTime.value--;
+                            
+                            if (remainingTime.value <= 60 && remainingTime.value > 0) {
+                                if (remainingTime.value === 60 || remainingTime.value === 30 || remainingTime.value === 10) {
+                                    showToast(`⚠️ 考试还剩 ${remainingTime.value} 秒！`, 'warning');
+                                }
+                            }
+                        } else {
+                            stopTimer();
+                            autoSubmitExam();
+                        }
+                    }, 1000);
+                };
+                
+                // 停止倒计时
+                const stopTimer = () => {
+                    isTimerRunning.value = false;
+                    if (timerInterval.value) {
+                        clearInterval(timerInterval.value);
+                        timerInterval.value = null;
+                    }
+                };
+                
+                // 自动提交考试
+                const autoSubmitExam = () => {
+                    showToast('⏰ 考试时间到，自动提交答案', 'info');
+                    submitExam(true);
                 };
                 
                 // 显示Toast消息
@@ -1923,8 +2009,13 @@
                 
                 // 创建考试
                 const createExam = () => {
-                    if (!newExam.title.trim() || !newExam.courseId || !newExam.examTime) {
-                        showToast('请填写考试名称、选择关联课程并设置考试时间', 'error');
+                    if (!newExam.title.trim() || !newExam.courseId || !newExam.examTime || !newExam.duration) {
+                        showToast('请填写考试名称、选择关联课程、设置考试时间和时长', 'error');
+                        return;
+                    }
+                    
+                    if (newExam.duration < 1 || newExam.duration > 480) {
+                        showToast('考试时长应在 1-480 分钟之间', 'error');
                         return;
                     }
                     
@@ -1956,6 +2047,7 @@
                         courseId: newExam.courseId,
                         courseName: course ? course.name : '',
                         examTime: newExam.examTime,
+                        duration: newExam.duration,
                         teacherId: currentUser.value.id,
                         teacherName: currentUser.value.username,
                         questions: newExam.questions.map(q => ({
@@ -1971,6 +2063,7 @@
                     newExam.title = '';
                     newExam.courseId = '';
                     newExam.examTime = '';
+                    newExam.duration = 60;
                     newExam.questions = [];
                     showCreateExamModal.value = false;
                     
@@ -2012,28 +2105,39 @@
                     currentExam.value = exam;
                     examAnswers.value = new Array(exam.questions.length).fill('');
                     showExamModal.value = true;
+                    
+                    const duration = exam.duration || 60;
+                    startTimer(duration);
                 };
                 
                 // 确认离开考试
                 const confirmLeaveExam = () => {
                     if (confirm('确定要放弃本次考试吗？已答题目将不会保存。')) {
+                        stopTimer();
                         showExamModal.value = false;
                         currentExam.value = null;
                         examAnswers.value = [];
+                        remainingTime.value = 0;
                     }
                 };
                 
                 // 提交考试
-                const submitExam = () => {
-                    const unanswered = examAnswers.value.filter(a => !a || a.trim() === '').length;
+                const submitExam = (isAutoSubmit = false) => {
+                    stopTimer();
                     
-                    if (unanswered > 0) {
-                        if (!confirm(`还有 ${unanswered} 道题目未作答，确定要提交吗？`)) {
-                            return;
-                        }
-                    } else {
-                        if (!confirm('确定要提交答案吗？提交后不可修改。')) {
-                            return;
+                    if (!isAutoSubmit) {
+                        const unanswered = examAnswers.value.filter(a => !a || a.trim() === '').length;
+                        
+                        if (unanswered > 0) {
+                            if (!confirm(`还有 ${unanswered} 道题目未作答，确定要提交吗？`)) {
+                                startTimer(Math.floor(remainingTime.value / 60) + (remainingTime.value % 60 > 0 ? 1 : 0));
+                                return;
+                            }
+                        } else {
+                            if (!confirm('确定要提交答案吗？提交后不可修改。')) {
+                                startTimer(Math.floor(remainingTime.value / 60) + (remainingTime.value % 60 > 0 ? 1 : 0));
+                                return;
+                            }
                         }
                     }
                     
@@ -2069,6 +2173,7 @@
                     saveAllData();
                     
                     showExamModal.value = false;
+                    remainingTime.value = 0;
                     
                     currentSubmission.value = {
                         ...submission,
@@ -2076,7 +2181,11 @@
                     };
                     showExamResultModal.value = true;
                     
-                    showToast(`考试提交成功！得分：${totalScore} 分`, 'success');
+                    if (isAutoSubmit) {
+                        showToast(`⏰ 考试时间到！自动提交成功，得分：${totalScore} 分`, 'info');
+                    } else {
+                        showToast(`考试提交成功！得分：${totalScore} 分`, 'success');
+                    }
                 };
                 
                 // 查看考试结果
@@ -2171,6 +2280,10 @@
                     examAnswers,
                     newExam,
                     
+                    // 倒计时相关
+                    remainingTime,
+                    isTimerRunning,
+                    
                     // 选课相关
                     enrollments,
                     
@@ -2213,7 +2326,13 @@
                     getAverageScore,
                     getMaxScore,
                     getMinScore,
-                    confirmResetAllData
+                    confirmResetAllData,
+                    
+                    // 倒计时相关方法
+                    formatRemainingTime,
+                    startTimer,
+                    stopTimer,
+                    autoSubmitExam
                 };
             }
         }).mount('#app');
