@@ -1,0 +1,2356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网络虚拟课堂系统</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', 'Segoe UI', Tahoma, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        /* 登录页样式 */
+        .login-bg {
+            --primary: #2563eb;
+            --primary-light: #3b82f6;
+            --primary-dark: #1d4ed8;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        /* 教师端主题色 */
+        .teacher-theme {
+            --primary: #2563eb;
+            --primary-light: #3b82f6;
+            --primary-dark: #1d4ed8;
+            --bg-gradient: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+            --card-bg: #eff6ff;
+        }
+        
+        /* 学生端主题色 */
+        .student-theme {
+            --primary: #16a34a;
+            --primary-light: #22c55e;
+            --primary-dark: #15803d;
+            --bg-gradient: linear-gradient(135deg, #14532d 0%, #16a34a 100%);
+            --card-bg: #f0fdf4;
+        }
+        
+        /* 通用样式 */
+        .btn-primary {
+            background-color: var(--primary, #2563eb);
+            color: white !important;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+            min-width: 80px;
+            text-align: center;
+            display: inline-block;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--primary-dark, #1d4ed8);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .btn-secondary {
+            background-color: white;
+            color: var(--primary, #2563eb) !important;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: 2px solid var(--primary, #2563eb);
+            cursor: pointer;
+            min-width: 80px;
+            text-align: center;
+            display: inline-block;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+        
+        .btn-secondary:hover {
+            background-color: var(--primary, #2563eb);
+            color: white !important;
+        }
+        
+        .btn-danger {
+            background-color: #dc2626;
+            color: white !important;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+        
+        .btn-danger:hover {
+            background-color: #b91c1c;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #374151;
+        }
+        
+        /* 导航栏样式 */
+        .navbar {
+            background: var(--bg-gradient);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .navbar-brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .navbar-nav {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .nav-item {
+            padding: 0.5rem 1rem;
+            color: rgba(255, 255, 255, 0.8);
+            cursor: pointer;
+            border-radius: 0.375rem;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+        }
+        
+        .nav-item.active {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        
+        /* 页面容器 */
+        .page-container {
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        /* 页面标题 */
+        .page-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        /* 网格布局 */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        /* 模态框 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        
+        /* 表单分组 */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+        
+        /* 表格样式 */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+        
+        .data-table th {
+            background: var(--primary);
+            color: white;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .data-table tr:hover {
+            background: #f9fafb;
+        }
+        
+        /* 状态标签 */
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+        
+        .status-badge.success {
+            background: #dcfce7;
+            color: #166534;
+        }
+        
+        .status-badge.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .status-badge.info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        
+        /* 按钮组 */
+        .btn-group {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+            margin-top: 1.5rem;
+        }
+        
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #6b7280;
+        }
+        
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+        
+        /* 考试样式 */
+        .question-card {
+            background: white;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        
+        .question-number {
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .question-text {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            line-height: 1.6;
+        }
+        
+        .option-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .option-item:hover {
+            border-color: var(--primary-light);
+            background: #f8fafc;
+        }
+        
+        .option-item.selected {
+            border-color: var(--primary);
+            background: #eff6ff;
+        }
+        
+        .option-item input[type="radio"],
+        .option-item input[type="checkbox"] {
+            margin-right: 0.75rem;
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+        
+        /* 分数显示 */
+        .score-display {
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .score-value {
+            font-size: 4rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .score-label {
+            font-size: 1.25rem;
+            color: #6b7280;
+            margin-top: 0.5rem;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .navbar {
+                flex-direction: column;
+                gap: 1rem;
+                padding: 1rem;
+            }
+            
+            .navbar-nav {
+                justify-content: center;
+            }
+            
+            .page-container {
+                padding: 1rem;
+            }
+            
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .modal-content {
+                padding: 1rem;
+            }
+            
+            .data-table {
+                display: block;
+                overflow-x: auto;
+            }
+            
+            .btn-group {
+                flex-direction: column;
+            }
+            
+            .btn-primary,
+            .btn-secondary {
+                width: 100%;
+            }
+        }
+        
+        /* 动画效果 */
+        .fade-enter-active,
+        .fade-leave-active {
+            transition: opacity 0.3s ease;
+        }
+        
+        .fade-enter-from,
+        .fade-leave-to {
+            opacity: 0;
+        }
+        
+        .slide-enter-active,
+        .slide-leave-active {
+            transition: all 0.3s ease;
+        }
+        
+        .slide-enter-from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        
+        .slide-leave-to {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+        
+        /* 用户信息 */
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            color: white;
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+        
+        /* 课程卡片 */
+        .course-card {
+            position: relative;
+        }
+        
+        .course-card .course-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+        }
+        
+        .course-card .course-desc {
+            color: #6b7280;
+            margin-bottom: 1rem;
+            line-height: 1.5;
+        }
+        
+        .course-card .course-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            font-size: 0.875rem;
+            color: #9ca3af;
+        }
+        
+        .course-card .course-actions {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        
+        /* 课件样式 */
+        .courseware-content {
+            background: #f8fafc;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            white-space: pre-wrap;
+            line-height: 1.8;
+            margin-top: 1rem;
+        }
+        
+        /* 考试结果样式 */
+        .result-correct {
+            color: #16a34a;
+            font-weight: 600;
+        }
+        
+        .result-wrong {
+            color: #dc2626;
+            font-weight: 600;
+        }
+        
+        /* Toast 提示 */
+        .toast-container {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .toast {
+            background: white;
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .toast.success {
+            border-left: 4px solid #16a34a;
+        }
+        
+        .toast.error {
+            border-left: 4px solid #dc2626;
+        }
+        
+        .toast.info {
+            border-left: 4px solid #2563eb;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Toast 提示容器 -->
+        <div class="toast-container">
+            <div v-for="(toast, index) in toasts" :key="index" 
+                 :class="['toast', toast.type]">
+                <span>{{ toast.message }}</span>
+            </div>
+        </div>
+        
+        <!-- 登录页面 -->
+        <div v-if="!isLoggedIn" class="login-bg">
+            <div class="card" style="max-width: 450px; width: 100%;">
+                <h1 class="page-title" style="justify-content: center; margin-bottom: 2rem;">
+                    <span>📚</span>
+                    <span>网络虚拟课堂系统</span>
+                </h1>
+                
+                <form @submit.prevent="handleLogin">
+                    <div class="form-group">
+                        <label class="form-label">用户名</label>
+                        <input type="text" v-model="loginForm.username" 
+                               class="form-input" 
+                               placeholder="请输入用户名"
+                               required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">密码</label>
+                        <input type="password" v-model="loginForm.password" 
+                               class="form-input" 
+                               placeholder="请输入密码"
+                               required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">选择角色</label>
+                        <div class="grid-container" style="grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+                            <div :class="['card', 'cursor-pointer', loginForm.role === 'teacher' ? 'border-2 border-blue-500' : '']"
+                                 @click="loginForm.role = 'teacher'">
+                                <div style="text-align: center;">
+                                    <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">👨‍🏫</div>
+                                    <div style="font-weight: 700; color: #2563eb;">教师</div>
+                                    <div style="font-size: 0.875rem; color: #6b7280; margin-top: 0.25rem;">
+                                        管理课程和考试
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div :class="['card', 'cursor-pointer', loginForm.role === 'student' ? 'border-2 border-green-500' : '']"
+                                 @click="loginForm.role = 'student'">
+                                <div style="text-align: center;">
+                                    <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">👨‍🎓</div>
+                                    <div style="font-weight: 700; color: #16a34a;">学生</div>
+                                    <div style="font-size: 0.875rem; color: #6b7280; margin-top: 0.25rem;">
+                                        学习课程和考试
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1.5rem;">
+                        登录系统
+                    </button>
+                </form>
+                
+                <div style="text-align: center; margin-top: 1.5rem; color: #6b7280; font-size: 0.875rem;">
+                    <p>提示：首次使用时，系统会自动注册账户</p>
+                    <p>教师端：蓝色主题 | 学生端：绿色主题</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 主应用界面 -->
+        <div v-else :class="currentUser.role === 'teacher' ? 'teacher-theme' : 'student-theme'">
+            <!-- 导航栏 -->
+            <nav class="navbar">
+                <div class="navbar-brand">
+                    <span>{{ currentUser.role === 'teacher' ? '👨‍🏫' : '👨‍🎓' }}</span>
+                    <span>网络虚拟课堂系统 - {{ currentUser.role === 'teacher' ? '教师端' : '学生端' }}</span>
+                </div>
+                
+                <div style="display: flex; align-items: center; gap: 1.5rem;">
+                    <div class="user-info">
+                        <div class="user-avatar">
+                            {{ currentUser.username.charAt(0).toUpperCase() }}
+                        </div>
+                        <div>
+                            <div style="font-weight: 600;">{{ currentUser.username }}</div>
+                            <div style="font-size: 0.75rem; opacity: 0.8;">
+                                {{ currentUser.role === 'teacher' ? '教师' : '学生' }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button @click="handleLogout" class="btn-secondary" style="padding: 0.5rem 1rem;">
+                        退出登录
+                    </button>
+                </div>
+            </nav>
+            
+            <!-- 子导航 -->
+            <div style="background: white; border-bottom: 1px solid #e5e7eb; padding: 0 2rem;">
+                <div class="navbar-nav" style="gap: 0;">
+                    <template v-if="currentUser.role === 'teacher'">
+                        <div :class="['nav-item', currentPage === 'courses' ? 'active' : '']"
+                             @click="currentPage = 'courses'"
+                             style="color: #374151;">
+                            📖 课程管理
+                        </div>
+                        <div :class="['nav-item', currentPage === 'exams' ? 'active' : '']"
+                             @click="currentPage = 'exams'"
+                             style="color: #374151;">
+                            📝 考试管理
+                        </div>
+                        <div :class="['nav-item', currentPage === 'scores' ? 'active' : '']"
+                             @click="currentPage = 'scores'"
+                             style="color: #374151;">
+                            📊 成绩查看
+                        </div>
+                    </template>
+                    
+                    <template v-else>
+                        <div :class="['nav-item', currentPage === 'courses' ? 'active' : '']"
+                             @click="currentPage = 'courses'"
+                             style="color: #374151;">
+                            📖 我的课程
+                        </div>
+                        <div :class="['nav-item', currentPage === 'exams' ? 'active' : '']"
+                             @click="currentPage = 'exams'"
+                             style="color: #374151;">
+                            📝 在线考试
+                        </div>
+                        <div :class="['nav-item', currentPage === 'scores' ? 'active' : '']"
+                             @click="currentPage = 'scores'"
+                             style="color: #374151;">
+                            📊 我的成绩
+                        </div>
+                    </template>
+                    
+                    <div :class="['nav-item', currentPage === 'reset' ? 'active' : '']"
+                         @click="currentPage = 'reset'"
+                         style="color: #374151; margin-left: auto;">
+                        🔧 重置数据
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 页面内容 -->
+            <div class="page-container">
+                <!-- 课程管理页面（教师端） -->
+                <div v-if="currentUser.role === 'teacher' && currentPage === 'courses'">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                        <h2 class="page-title">
+                            <span>📖</span>
+                            <span>课程管理</span>
+                        </h2>
+                        <button @click="showCreateCourseModal = true" class="btn-primary">
+                            ➕ 创建课程
+                        </button>
+                    </div>
+                    
+                    <!-- 课程列表 -->
+                    <div v-if="teacherCourses.length > 0" class="grid-container">
+                        <div v-for="course in teacherCourses" :key="course.id" class="card course-card">
+                            <h3 class="course-title">{{ course.name }}</h3>
+                            <p class="course-desc">{{ course.description }}</p>
+                            <div class="course-meta">
+                                <span>📅 开课时间：{{ course.startTime }}</span>
+                                <span>� 结课时间：{{ course.endTime }}</span>
+                                <span>�� 已加入：{{ getEnrolledStudents(course.id).length }} 人</span>
+                                <span>📄 课件：{{ course.courseware ? '已发布' : '未发布' }}</span>
+                            </div>
+                            <div class="course-actions">
+                                <button @click="viewCourseStudents(course)" class="btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                    👥 查看学生
+                                </button>
+                                <button @click="publishCourseware(course)" class="btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                    📄 {{ course.courseware ? '编辑课件' : '发布课件' }}
+                                </button>
+                                <button @click="deleteCourse(course.id)" class="btn-danger" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                    🗑️ 删除
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 空状态 -->
+                    <div v-else class="card">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📚</div>
+                            <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem;">暂无课程</h3>
+                            <p>点击上方"创建课程"按钮开始创建您的第一门课程</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 我的课程页面（学生端） -->
+                <div v-else-if="currentUser.role === 'student' && currentPage === 'courses'">
+                    <h2 class="page-title">
+                        <span>📖</span>
+                        <span>课程列表</span>
+                    </h2>
+                    
+                    <!-- 可选课程 -->
+                    <div v-if="availableCourses.length > 0">
+                        <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem; color: #374151;">可加入的课程</h3>
+                        <div class="grid-container">
+                            <div v-for="course in availableCourses" :key="course.id" class="card course-card">
+                                <h3 class="course-title">{{ course.name }}</h3>
+                                <p class="course-desc">{{ course.description }}</p>
+                                <div class="course-meta">
+                                    <span>👨‍🏫 教师：{{ course.teacherName }}</span>
+                                    <span>📅 开课时间：{{ course.startTime }}</span>
+                                    <span>📅 结课时间：{{ course.endTime }}</span>
+                                </div>
+                                <div class="course-actions">
+                                    <button @click="joinCourse(course.id)" class="btn-primary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                        ➕ 加入课程
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 已加入课程 -->
+                    <div v-if="myCourses.length > 0" style="margin-top: 2rem;">
+                        <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem; color: #374151;">已加入的课程</h3>
+                        <div class="grid-container">
+                            <div v-for="enrollment in myCourses" :key="enrollment.courseId" class="card course-card">
+                                <h3 class="course-title">{{ enrollment.course.name }}</h3>
+                                <p class="course-desc">{{ enrollment.course.description }}</p>
+                                <div class="course-meta">
+                                    <span>👨‍🏫 教师：{{ enrollment.course.teacherName }}</span>
+                                    <span>📅 开课时间：{{ enrollment.course.startTime }}</span>
+                                    <span>📅 结课时间：{{ enrollment.course.endTime }}</span>
+                                </div>
+                                <div style="margin-top: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                                    <span :class="['status-badge', enrollment.completed ? 'success' : 'warning']">
+                                        {{ enrollment.completed ? '✅ 已学完' : '⏳ 学习中' }}
+                                    </span>
+                                    <span v-if="enrollment.course.courseware" class="status-badge info">
+                                        📄 有课件
+                                    </span>
+                                </div>
+                                <div class="course-actions">
+                                    <button v-if="enrollment.course.courseware" 
+                                            @click="viewCourseware(enrollment.course)" 
+                                            class="btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                        📄 查看课件
+                                    </button>
+                                    <button v-if="!enrollment.completed && enrollment.course.courseware" 
+                                            @click="markAsCompleted(enrollment.courseId)" 
+                                            class="btn-primary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                        ✅ 标记已学完
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 空状态 -->
+                    <div v-if="availableCourses.length === 0 && myCourses.length === 0" class="card">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📚</div>
+                            <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem;">暂无课程</h3>
+                            <p>请等待教师创建课程后加入学习</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 考试管理页面（教师端） -->
+                <div v-else-if="currentUser.role === 'teacher' && currentPage === 'exams'">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                        <h2 class="page-title">
+                            <span>📝</span>
+                            <span>考试管理</span>
+                        </h2>
+                        <button @click="showCreateExamModal = true" class="btn-primary">
+                            ➕ 创建考试
+                        </button>
+                    </div>
+                    
+                    <!-- 考试列表 -->
+                    <div v-if="teacherExams.length > 0" class="grid-container">
+                        <div v-for="exam in teacherExams" :key="exam.id" class="card course-card">
+                            <h3 class="course-title">{{ exam.title }}</h3>
+                            <div class="course-meta">
+                                <span>📖 课程：{{ exam.courseName }}</span>
+                                <span>📅 考试时间：{{ exam.examTime }}</span>
+                                <span>⏱️ 时长：{{ exam.duration }} 分钟</span>
+                                <span>📝 题目数量：{{ exam.questions.length }} 题</span>
+                                <span>📊 总分：{{ getExamTotalScore(exam) }} 分</span>
+                                <span>👥 已完成：{{ getExamSubmissions(exam.id).length }} 人</span>
+                            </div>
+                            <div class="course-actions">
+                                <button @click="viewExamDetail(exam)" class="btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                    👁️ 查看详情
+                                </button>
+                                <button @click="deleteExam(exam.id)" class="btn-danger" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                    🗑️ 删除
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 空状态 -->
+                    <div v-else class="card">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📝</div>
+                            <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem;">暂无考试</h3>
+                            <p>点击上方"创建考试"按钮开始创建您的第一个考试</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 在线考试页面（学生端） -->
+                <div v-else-if="currentUser.role === 'student' && currentPage === 'exams'">
+                    <h2 class="page-title">
+                        <span>📝</span>
+                        <span>在线考试</span>
+                    </h2>
+                    
+                    <!-- 待参加考试 -->
+                    <div v-if="availableExams.length > 0">
+                        <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem; color: #374151;">待参加的考试</h3>
+                        <div class="grid-container">
+                            <div v-for="exam in availableExams" :key="exam.id" class="card course-card">
+                                <h3 class="course-title">{{ exam.title }}</h3>
+                                <div class="course-meta">
+                                    <span>📖 课程：{{ exam.courseName }}</span>
+                                    <span>👨‍🏫 教师：{{ exam.teacherName }}</span>
+                                    <span>📅 考试时间：{{ exam.examTime }}</span>
+                                    <span>⏱️ 时长：{{ exam.duration }} 分钟</span>
+                                    <span>📝 题目数量：{{ exam.questions.length }} 题</span>
+                                    <span>📊 总分：{{ getExamTotalScore(exam) }} 分</span>
+                                </div>
+                                <div class="course-actions">
+                                    <button @click="startExam(exam)" class="btn-primary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                        🚀 开始考试
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 已完成考试 -->
+                    <div v-if="completedExams.length > 0" style="margin-top: 2rem;">
+                        <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem; color: #374151;">已完成的考试</h3>
+                        <div class="grid-container">
+                            <div v-for="submission in completedExams" :key="submission.examId" class="card course-card">
+                                <h3 class="course-title">{{ submission.exam.title }}</h3>
+                                <div class="course-meta">
+                                    <span>📖 课程：{{ submission.exam.courseName }}</span>
+                                    <span>👨‍🏫 教师：{{ submission.exam.teacherName }}</span>
+                                </div>
+                                <div style="margin-top: 1rem; display: flex; align-items: center; gap: 1rem;">
+                                    <div style="font-size: 2rem; font-weight: 700; color: var(--primary);">
+                                        {{ submission.score }}
+                                        <span style="font-size: 1rem; color: #6b7280;">分</span>
+                                    </div>
+                                    <span class="status-badge success">✅ 已完成</span>
+                                </div>
+                                <div class="course-actions">
+                                    <button @click="viewExamResult(submission)" class="btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                        📋 查看答题详情
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 空状态 -->
+                    <div v-if="availableExams.length === 0 && completedExams.length === 0" class="card">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📝</div>
+                            <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem;">暂无考试</h3>
+                            <p>请等待教师发布考试</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 成绩查看页面（教师端） -->
+                <div v-else-if="currentUser.role === 'teacher' && currentPage === 'scores'">
+                    <h2 class="page-title">
+                        <span>📊</span>
+                        <span>全班成绩</span>
+                    </h2>
+                    
+                    <!-- 成绩列表 -->
+                    <div v-if="allSubmissions.length > 0" class="card" style="padding: 0; overflow: hidden;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>学生姓名</th>
+                                    <th>考试名称</th>
+                                    <th>课程</th>
+                                    <th>得分</th>
+                                    <th>总分</th>
+                                    <th>提交时间</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="(submission, index) in allSubmissions" :key="index">
+                                    <td style="font-weight: 600;">{{ submission.studentName }}</td>
+                                    <td>{{ submission.exam.title }}</td>
+                                    <td>{{ submission.exam.courseName }}</td>
+                                    <td>
+                                        <span style="font-weight: 700; color: var(--primary);">{{ submission.score }}</span>
+                                    </td>
+                                    <td>{{ getExamTotalScore(submission.exam) }}</td>
+                                    <td>{{ submission.submittedAt }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- 成绩统计 -->
+                    <div v-if="allSubmissions.length > 0" style="margin-top: 1.5rem;" class="grid-container" style="grid-template-columns: repeat(3, 1fr);">
+                        <div class="card" style="text-align: center;">
+                            <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 0.5rem;">平均分</div>
+                            <div style="font-size: 2.5rem; font-weight: 700; color: var(--primary);">
+                                {{ getAverageScore().toFixed(1) }}
+                            </div>
+                        </div>
+                        <div class="card" style="text-align: center;">
+                            <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 0.5rem;">最高分</div>
+                            <div style="font-size: 2.5rem; font-weight: 700; color: #16a34a;">
+                                {{ getMaxScore() }}
+                            </div>
+                        </div>
+                        <div class="card" style="text-align: center;">
+                            <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 0.5rem;">最低分</div>
+                            <div style="font-size: 2.5rem; font-weight: 700; color: #dc2626;">
+                                {{ getMinScore() }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 空状态 -->
+                    <div v-else class="card">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📊</div>
+                            <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem;">暂无成绩数据</h3>
+                            <p>学生完成考试后，成绩将显示在这里</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 我的成绩页面（学生端） -->
+                <div v-else-if="currentUser.role === 'student' && currentPage === 'scores'">
+                    <h2 class="page-title">
+                        <span>📊</span>
+                        <span>我的成绩</span>
+                    </h2>
+                    
+                    <!-- 成绩列表 -->
+                    <div v-if="mySubmissions.length > 0" class="grid-container">
+                        <div v-for="submission in mySubmissions" :key="submission.examId" class="card course-card">
+                            <h3 class="course-title">{{ submission.exam.title }}</h3>
+                            <div class="course-meta">
+                                <span>📖 课程：{{ submission.exam.courseName }}</span>
+                                <span>👨‍🏫 教师：{{ submission.exam.teacherName }}</span>
+                                <span>🕐 提交时间：{{ submission.submittedAt }}</span>
+                            </div>
+                            <div style="margin-top: 1rem; display: flex; align-items: center; gap: 1rem;">
+                                <div class="score-display" style="padding: 0; text-align: left;">
+                                    <div class="score-value" style="font-size: 2.5rem;">{{ submission.score }}</div>
+                                    <div class="score-label">总分：{{ getExamTotalScore(submission.exam) }} 分</div>
+                                </div>
+                                <span :class="['status-badge', submission.score >= getExamTotalScore(submission.exam) * 0.6 ? 'success' : 'warning']">
+                                    {{ submission.score >= getExamTotalScore(submission.exam) * 0.6 ? '✅ 及格' : '⚠️ 需努力' }}
+                                </span>
+                            </div>
+                            <div class="course-actions">
+                                <button @click="viewExamResult(submission)" class="btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                    📋 查看答题详情
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 空状态 -->
+                    <div v-else class="card">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📊</div>
+                            <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem;">暂无成绩</h3>
+                            <p>完成考试后，您的成绩将显示在这里</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 重置数据页面 -->
+                <div v-else-if="currentPage === 'reset'">
+                    <h2 class="page-title">
+                        <span>🔧</span>
+                        <span>重置数据</span>
+                    </h2>
+                    
+                    <div class="card" style="max-width: 600px;">
+                        <div style="text-align: center; padding: 2rem;">
+                            <div style="font-size: 4rem; margin-bottom: 1rem;">⚠️</div>
+                            <h3 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem; color: #dc2626;">危险操作！</h3>
+                            <p style="color: #6b7280; margin-bottom: 1.5rem; line-height: 1.8;">
+                                此操作将清空所有数据，包括：
+                            </p>
+                            <ul style="text-align: left; max-width: 300px; margin: 0 auto 2rem; color: #6b7280;">
+                                <li style="margin-bottom: 0.5rem;">✅ 所有课程数据</li>
+                                <li style="margin-bottom: 0.5rem;">✅ 所有课件数据</li>
+                                <li style="margin-bottom: 0.5rem;">✅ 所有考试数据</li>
+                                <li style="margin-bottom: 0.5rem;">✅ 所有成绩数据</li>
+                                <li style="margin-bottom: 0.5rem;">✅ 所有用户数据</li>
+                            </ul>
+                            <p style="color: #dc2626; font-weight: 600; margin-bottom: 2rem;">
+                                此操作不可恢复，请谨慎操作！
+                            </p>
+                            <button @click="confirmResetAllData" class="btn-danger" style="padding: 1rem 2rem; font-size: 1rem;">
+                                🔄 确认重置所有数据
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 创建课程模态框 -->
+        <div v-if="showCreateCourseModal" class="modal-overlay" @click.self="showCreateCourseModal = false">
+            <div class="modal-content">
+                <h3 class="modal-title">创建新课程</h3>
+                <form @submit.prevent="createCourse">
+                    <div class="form-group">
+                        <label class="form-label">课程名称 *</label>
+                        <input type="text" v-model="newCourse.name" class="form-input" 
+                               placeholder="请输入课程名称" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">课程描述 *</label>
+                        <textarea v-model="newCourse.description" class="form-input" 
+                                  rows="4" placeholder="请输入课程描述" required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">开课时间 *</label>
+                        <input type="date" v-model="newCourse.startTime" class="form-input" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">结课时间 *</label>
+                        <input type="date" v-model="newCourse.endTime" class="form-input" required>
+                    </div>
+                    
+                    <div class="btn-group">
+                        <button type="button" @click="showCreateCourseModal = false" class="btn-secondary">
+                            取消
+                        </button>
+                        <button type="submit" class="btn-primary">
+                            创建课程
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- 查看学生列表模态框 -->
+        <div v-if="showStudentListModal" class="modal-overlay" @click.self="showStudentListModal = false">
+            <div class="modal-content" style="max-width: 700px;">
+                <h3 class="modal-title">
+                    课程「{{ selectedCourse?.name }}」的学生列表
+                </h3>
+                
+                <div v-if="enrolledStudents.length > 0">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>学生姓名</th>
+                                <th>学习状态</th>
+                                <th>加入时间</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="(enrollment, index) in enrolledStudents" :key="index">
+                                <td style="font-weight: 600;">{{ enrollment.studentName }}</td>
+                                <td>
+                                    <span :class="['status-badge', enrollment.completed ? 'success' : 'warning']">
+                                        {{ enrollment.completed ? '已学完' : '学习中' }}
+                                    </span>
+                                </td>
+                                <td>{{ enrollment.enrolledAt }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div v-else class="empty-state">
+                    <div class="empty-state-icon">👥</div>
+                    <p>暂无学生加入此课程</p>
+                </div>
+                
+                <div class="btn-group">
+                    <button @click="showStudentListModal = false" class="btn-primary">
+                        关闭
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 发布/编辑课件模态框 -->
+        <div v-if="showCoursewareModal" class="modal-overlay" @click.self="showCoursewareModal = false">
+            <div class="modal-content" style="max-width: 700px;">
+                <h3 class="modal-title">
+                    {{ selectedCourse?.courseware ? '编辑' : '发布' }}课件 - {{ selectedCourse?.name }}
+                </h3>
+                <form @submit.prevent="saveCourseware">
+                    <div class="form-group">
+                        <label class="form-label">课件标题 *</label>
+                        <input type="text" v-model="coursewareForm.title" class="form-input" 
+                               placeholder="请输入课件标题" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">课件内容 *</label>
+                        <textarea v-model="coursewareForm.content" class="form-input" 
+                                  rows="12" placeholder="请输入课件内容（支持换行）" required></textarea>
+                    </div>
+                    
+                    <div class="btn-group">
+                        <button type="button" @click="showCoursewareModal = false" class="btn-secondary">
+                            取消
+                        </button>
+                        <button type="submit" class="btn-primary">
+                            {{ selectedCourse?.courseware ? '保存修改' : '发布课件' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- 查看课件模态框 -->
+        <div v-if="showViewCoursewareModal" class="modal-overlay" @click.self="showViewCoursewareModal = false">
+            <div class="modal-content" style="max-width: 800px;">
+                <h3 class="modal-title">
+                    📄 {{ selectedCourse?.courseware?.title }}
+                </h3>
+                <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 1rem;">
+                    课程：{{ selectedCourse?.name }} | 教师：{{ selectedCourse?.teacherName }}
+                </div>
+                <div class="courseware-content">
+                    {{ selectedCourse?.courseware?.content }}
+                </div>
+                
+                <div class="btn-group">
+                    <button @click="showViewCoursewareModal = false" class="btn-primary">
+                        关闭
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 创建考试模态框 -->
+        <div v-if="showCreateExamModal" class="modal-overlay" @click.self="showCreateExamModal = false">
+            <div class="modal-content" style="max-width: 700px;">
+                <h3 class="modal-title">创建新考试</h3>
+                <form @submit.prevent="createExam">
+                    <div class="form-group">
+                        <label class="form-label">考试名称 *</label>
+                        <input type="text" v-model="newExam.title" class="form-input" 
+                               placeholder="请输入考试名称" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">关联课程 *</label>
+                        <select v-model="newExam.courseId" class="form-input" required>
+                            <option value="">请选择课程</option>
+                            <option v-for="course in teacherCourses" :key="course.id" :value="course.id">
+                                {{ course.name }}
+                            </option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">考试时间 *</label>
+                        <input type="datetime-local" v-model="newExam.examTime" class="form-input" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">考试时长（分钟）*</label>
+                        <input type="number" v-model.number="newExam.duration" class="form-input" 
+                               min="1" max="480" placeholder="请输入考试时长（分钟）" required>
+                        <div style="font-size: 0.75rem; color: #6b7280; margin-top: 0.25rem;">
+                            提示：建议设置 30-120 分钟，最长 480 分钟（8小时）
+                        </div>
+                    </div>
+                    
+                    <!-- 题目列表 -->
+                    <div style="margin-bottom: 1rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                            <label class="form-label" style="margin-bottom: 0;">题目列表</label>
+                            <button type="button" @click="addQuestion('choice')" class="btn-secondary" style="padding: 0.25rem 0.75rem; font-size: 0.875rem;">
+                                ➕ 单选题
+                            </button>
+                            <button type="button" @click="addQuestion('fill')" class="btn-secondary" style="padding: 0.25rem 0.75rem; font-size: 0.875rem;">
+                                ➕ 填空题
+                            </button>
+                        </div>
+                        
+                        <div v-if="newExam.questions.length === 0" style="padding: 2rem; text-align: center; color: #6b7280; background: #f9fafb; border-radius: 0.5rem;">
+                            请点击上方按钮添加题目
+                        </div>
+                        
+                        <div v-else>
+                            <div v-for="(question, qIndex) in newExam.questions" :key="qIndex" 
+                                 class="question-card" style="border: 1px solid #e5e7eb; padding: 1rem; margin-bottom: 1rem;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                    <span class="question-number">
+                                        第 {{ qIndex + 1 }} 题
+                                        <span style="font-weight: 400; font-size: 0.875rem;">
+                                            ({{ question.type === 'choice' ? '单选题' : '填空题' }})
+                                        </span>
+                                    </span>
+                                    <button type="button" @click="removeQuestion(qIndex)" 
+                                            class="btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                                        删除
+                                    </button>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label class="form-label">题目内容 *</label>
+                                    <textarea v-model="question.text" class="form-input" rows="2" 
+                                              placeholder="请输入题目内容" required></textarea>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label class="form-label">分值 *</label>
+                                    <input type="number" v-model.number="question.score" class="form-input" 
+                                           min="1" placeholder="请输入分值" required>
+                                </div>
+                                
+                                <!-- 单选题选项 -->
+                                <template v-if="question.type === 'choice'">
+                                    <div class="form-group">
+                                        <label class="form-label">选项（每行一个）*</label>
+                                        <textarea v-model="question.optionsText" class="form-input" rows="4" 
+                                                  placeholder="A. 选项1&#10;B. 选项2&#10;C. 选项3&#10;D. 选项4" required></textarea>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">正确答案（如：A）*</label>
+                                        <input type="text" v-model="question.correctAnswer" class="form-input" 
+                                               placeholder="请输入正确答案（如：A）" required>
+                                    </div>
+                                </template>
+                                
+                                <!-- 填空题答案 -->
+                                <template v-else>
+                                    <div class="form-group">
+                                        <label class="form-label">正确答案 *</label>
+                                        <input type="text" v-model="question.correctAnswer" class="form-input" 
+                                               placeholder="请输入正确答案" required>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="btn-group">
+                        <button type="button" @click="showCreateExamModal = false" class="btn-secondary">
+                            取消
+                        </button>
+                        <button type="submit" class="btn-primary">
+                            创建考试
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- 查看考试详情模态框（教师端） -->
+        <div v-if="showExamDetailModal" class="modal-overlay" @click.self="showExamDetailModal = false">
+            <div class="modal-content" style="max-width: 800px;">
+                <h3 class="modal-title">
+                    考试详情：{{ selectedExam?.title }}
+                </h3>
+                <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 1.5rem;">
+                    课程：{{ selectedExam?.courseName }} | 题目数量：{{ selectedExam?.questions.length }} 题 | 
+                    总分：{{ getExamTotalScore(selectedExam) }} 分
+                </div>
+                
+                <div v-for="(question, qIndex) in selectedExam?.questions" :key="qIndex" 
+                     class="question-card" style="border: 1px solid #e5e7eb;">
+                    <div class="question-number">
+                        第 {{ qIndex + 1 }} 题
+                        <span style="font-weight: 400; font-size: 0.875rem;">
+                            ({{ question.type === 'choice' ? '单选题' : '填空题' }}，{{ question.score }}分)
+                        </span>
+                    </div>
+                    <div class="question-text">{{ question.text }}</div>
+                    
+                    <template v-if="question.type === 'choice'">
+                        <div v-for="(option, oIndex) in question.options" :key="oIndex" 
+                             style="padding: 0.5rem; margin-bottom: 0.25rem; background: #f9fafb; border-radius: 0.25rem;">
+                            {{ option }}
+                        </div>
+                    </template>
+                    
+                    <div style="margin-top: 1rem; padding: 0.75rem; background: #dcfce7; border-radius: 0.5rem;">
+                        <span style="font-weight: 600; color: #166534;">正确答案：</span>
+                        <span style="color: #166534;">{{ question.correctAnswer }}</span>
+                    </div>
+                </div>
+                
+                <div class="btn-group">
+                    <button @click="showExamDetailModal = false" class="btn-primary">
+                        关闭
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 考试答题模态框 -->
+        <div v-if="showExamModal" class="modal-overlay" @click.self="confirmLeaveExam">
+            <div class="modal-content" style="max-width: 900px; max-height: 95vh;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 2px solid #e5e7eb;">
+                    <h3 class="modal-title" style="margin-bottom: 0; padding-bottom: 0; border-bottom: none;">
+                        {{ currentExam?.title }}
+                    </h3>
+                    <div :style="{
+                        fontSize: '1.5rem',
+                        fontWeight: '700',
+                        color: remainingTime <= 60 ? '#dc2626' : (remainingTime <= 300 ? '#f59e0b' : '#2563eb'),
+                        padding: '0.5rem 1rem',
+                        borderRadius: '0.5rem',
+                        backgroundColor: remainingTime <= 60 ? '#fef2f2' : (remainingTime <= 300 ? '#fffbeb' : '#eff6ff')
+                    }">
+                        ⏱️ {{ formatRemainingTime(remainingTime) }}
+                    </div>
+                </div>
+                <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+                    <span>
+                        课程：{{ currentExam?.courseName }} | 教师：{{ currentExam?.teacherName }} | 
+                        总分：{{ getExamTotalScore(currentExam) }} 分 | 时长：{{ currentExam?.duration }} 分钟
+                    </span>
+                    <span class="status-badge info">
+                        📝 答题中
+                    </span>
+                </div>
+                
+                <!-- 题目列表 -->
+                <div v-for="(question, qIndex) in currentExam?.questions" :key="qIndex" 
+                     class="question-card" style="border: 1px solid #e5e7eb;">
+                    <div class="question-number">
+                        第 {{ qIndex + 1 }} 题
+                        <span style="font-weight: 400; font-size: 0.875rem;">
+                            ({{ question.type === 'choice' ? '单选题' : '填空题' }}，{{ question.score }}分)
+                        </span>
+                    </div>
+                    <div class="question-text">{{ question.text }}</div>
+                    
+                    <!-- 单选题选项 -->
+                    <template v-if="question.type === 'choice'">
+                        <div v-for="(option, oIndex) in question.options" :key="oIndex"
+                             :class="['option-item', examAnswers[qIndex] === String.fromCharCode(65 + oIndex) ? 'selected' : '']"
+                             @click="examAnswers[qIndex] = String.fromCharCode(65 + oIndex)">
+                            <input type="radio" :name="'q' + qIndex" 
+                                   :value="String.fromCharCode(65 + oIndex)"
+                                   v-model="examAnswers[qIndex]">
+                            <span>{{ option }}</span>
+                        </div>
+                    </template>
+                    
+                    <!-- 填空题输入 -->
+                    <template v-else>
+                        <input type="text" v-model="examAnswers[qIndex]" class="form-input"
+                               placeholder="请输入你的答案">
+                    </template>
+                </div>
+                
+                <div class="btn-group">
+                    <button type="button" @click="confirmLeaveExam" class="btn-secondary">
+                        放弃考试
+                    </button>
+                    <button type="button" @click="submitExam" class="btn-primary">
+                        提交答案
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 考试结果模态框 -->
+        <div v-if="showExamResultModal" class="modal-overlay" @click.self="showExamResultModal = false">
+            <div class="modal-content" style="max-width: 900px;">
+                <h3 class="modal-title">
+                    考试结果：{{ currentSubmission?.exam.title }}
+                </h3>
+                
+                <!-- 分数显示 -->
+                <div class="score-display" style="background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 100%); border-radius: 1rem; margin-bottom: 1.5rem;">
+                    <div class="score-value" style="color: white;">{{ currentSubmission?.score }}</div>
+                    <div class="score-label" style="color: rgba(255, 255, 255, 0.9);">
+                        总分：{{ getExamTotalScore(currentSubmission?.exam) }} 分
+                    </div>
+                </div>
+                
+                <!-- 答题详情 -->
+                <div v-for="(answer, qIndex) in currentSubmission?.answers" :key="qIndex"
+                     class="question-card" style="border: 1px solid #e5e7eb;">
+                    <div class="question-number">
+                        第 {{ qIndex + 1 }} 题
+                        <span style="font-weight: 400; font-size: 0.875rem;">
+                            ({{ currentSubmission?.exam.questions[qIndex].type === 'choice' ? '单选题' : '填空题' }}，
+                            {{ currentSubmission?.exam.questions[qIndex].score }}分)
+                        </span>
+                        <span :class="['status-badge', answer.isCorrect ? 'success' : 'warning']"
+                              style="margin-left: 0.5rem;">
+                            {{ answer.isCorrect ? '+' + (currentSubmission?.exam.questions[qIndex].score) : '+0' }} 分
+                        </span>
+                    </div>
+                    <div class="question-text">{{ currentSubmission?.exam.questions[qIndex].text }}</div>
+                    
+                    <div style="margin-top: 1rem;">
+                        <div style="margin-bottom: 0.5rem;">
+                            <span style="font-weight: 600;">你的答案：</span>
+                            <span :class="answer.isCorrect ? 'result-correct' : 'result-wrong'">
+                                {{ answer.studentAnswer || '（未作答）' }}
+                            </span>
+                        </div>
+                        <div>
+                            <span style="font-weight: 600;">正确答案：</span>
+                            <span class="result-correct">
+                                {{ currentSubmission?.exam.questions[qIndex].correctAnswer }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="btn-group">
+                    <button @click="showExamResultModal = false" class="btn-primary">
+                        关闭
+                    </button>
+                </div>
+            </div>
+        </div>
+        </div>
+    </div>
+    
+    <script>
+        const { createApp, ref, reactive, computed, watch, onMounted } = Vue;
+        
+        createApp({
+            setup() {
+                // ==================== 状态管理 ====================
+                // Toast 消息
+                const toasts = ref([]);
+                
+                // 登录状态
+                const isLoggedIn = ref(false);
+                const currentUser = ref(null);
+                
+                // 当前页面
+                const currentPage = ref('courses');
+                
+                // 登录表单
+                const loginForm = reactive({
+                    username: '',
+                    password: '',
+                    role: 'student'
+                });
+                
+                // 课程相关
+                const courses = ref([]);
+                const showCreateCourseModal = ref(false);
+                const showStudentListModal = ref(false);
+                const showCoursewareModal = ref(false);
+                const showViewCoursewareModal = ref(false);
+                const selectedCourse = ref(null);
+                const enrolledStudents = ref([]);
+                
+                const newCourse = reactive({
+                    name: '',
+                    description: '',
+                    startTime: '',
+                    endTime: ''
+                });
+                
+                const coursewareForm = reactive({
+                    title: '',
+                    content: ''
+                });
+                
+                // 考试相关
+                const exams = ref([]);
+                const showCreateExamModal = ref(false);
+                const showExamDetailModal = ref(false);
+                const showExamModal = ref(false);
+                const showExamResultModal = ref(false);
+                const selectedExam = ref(null);
+                const currentExam = ref(null);
+                const currentSubmission = ref(null);
+                const examAnswers = ref([]);
+                
+                // 倒计时相关
+                const remainingTime = ref(0);
+                const timerInterval = ref(null);
+                const isTimerRunning = ref(false);
+                
+                const newExam = reactive({
+                    title: '',
+                    courseId: '',
+                    examTime: '',
+                    duration: 60,
+                    questions: []
+                });
+                
+                // 选课相关
+                const enrollments = ref([]);
+                
+                // 成绩相关
+                const submissions = ref([]);
+                
+                // ==================== 工具函数 ====================
+                
+                // 生成唯一ID
+                const generateId = () => {
+                    return Date.now().toString(36) + Math.random().toString(36).substr(2);
+                };
+                
+                // 获取当前时间
+                const getCurrentTime = () => {
+                    const now = new Date();
+                    return now.toLocaleString('zh-CN', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                };
+                
+                // 格式化剩余时间（秒 -> 时:分:秒）
+                const formatRemainingTime = (seconds) => {
+                    const hours = Math.floor(seconds / 3600);
+                    const minutes = Math.floor((seconds % 3600) / 60);
+                    const secs = seconds % 60;
+                    
+                    let result = '';
+                    if (hours > 0) {
+                        result += `${hours}时`;
+                    }
+                    if (minutes > 0 || hours > 0) {
+                        result += `${minutes}分`;
+                    }
+                    result += `${secs}秒`;
+                    return result;
+                };
+                
+                // 开始倒计时
+                const startTimer = (durationMinutes) => {
+                    remainingTime.value = durationMinutes * 60;
+                    isTimerRunning.value = true;
+                    
+                    if (timerInterval.value) {
+                        clearInterval(timerInterval.value);
+                    }
+                    
+                    timerInterval.value = setInterval(() => {
+                        if (remainingTime.value > 0) {
+                            remainingTime.value--;
+                            
+                            if (remainingTime.value <= 60 && remainingTime.value > 0) {
+                                if (remainingTime.value === 60 || remainingTime.value === 30 || remainingTime.value === 10) {
+                                    showToast(`⚠️ 考试还剩 ${remainingTime.value} 秒！`, 'warning');
+                                }
+                            }
+                        } else {
+                            stopTimer();
+                            autoSubmitExam();
+                        }
+                    }, 1000);
+                };
+                
+                // 停止倒计时
+                const stopTimer = () => {
+                    isTimerRunning.value = false;
+                    if (timerInterval.value) {
+                        clearInterval(timerInterval.value);
+                        timerInterval.value = null;
+                    }
+                };
+                
+                // 自动提交考试
+                const autoSubmitExam = () => {
+                    showToast('⏰ 考试时间到，自动提交答案', 'info');
+                    submitExam(true);
+                };
+                
+                // 显示Toast消息
+                const showToast = (message, type = 'info') => {
+                    const id = generateId();
+                    toasts.value.push({ id, message, type });
+                    setTimeout(() => {
+                        toasts.value = toasts.value.filter(t => t.id !== id);
+                    }, 3000);
+                };
+                
+                // ==================== LocalStorage 数据持久化 ====================
+                
+                // 保存数据到LocalStorage
+                const saveToStorage = (key, data) => {
+                    try {
+                        localStorage.setItem(key, JSON.stringify(data));
+                    } catch (e) {
+                        console.error('保存数据失败:', e);
+                    }
+                };
+                
+                // 从LocalStorage读取数据
+                const loadFromStorage = (key) => {
+                    try {
+                        const data = localStorage.getItem(key);
+                        return data ? JSON.parse(data) : null;
+                    } catch (e) {
+                        console.error('读取数据失败:', e);
+                        return null;
+                    }
+                };
+                
+                // 加载所有数据
+                const loadAllData = () => {
+                    const savedCourses = loadFromStorage('virtual_classroom_courses');
+                    const savedExams = loadFromStorage('virtual_classroom_exams');
+                    const savedEnrollments = loadFromStorage('virtual_classroom_enrollments');
+                    const savedSubmissions = loadFromStorage('virtual_classroom_submissions');
+                    const savedUser = loadFromStorage('virtual_classroom_current_user');
+                    
+                    if (savedCourses) courses.value = savedCourses;
+                    if (savedExams) exams.value = savedExams;
+                    if (savedEnrollments) enrollments.value = savedEnrollments;
+                    if (savedSubmissions) submissions.value = savedSubmissions;
+                    
+                    if (savedUser) {
+                        currentUser.value = savedUser;
+                        isLoggedIn.value = true;
+                    }
+                };
+                
+                // 保存所有数据
+                const saveAllData = () => {
+                    saveToStorage('virtual_classroom_courses', courses.value);
+                    saveToStorage('virtual_classroom_exams', exams.value);
+                    saveToStorage('virtual_classroom_enrollments', enrollments.value);
+                    saveToStorage('virtual_classroom_submissions', submissions.value);
+                    if (currentUser.value) {
+                        saveToStorage('virtual_classroom_current_user', currentUser.value);
+                    }
+                };
+                
+                // ==================== 计算属性 ====================
+                
+                // 教师课程列表
+                const teacherCourses = computed(() => {
+                    if (!currentUser.value || currentUser.value.role !== 'teacher') return [];
+                    return courses.value.filter(c => c.teacherId === currentUser.value.id);
+                });
+                
+                // 学生可选课程
+                const availableCourses = computed(() => {
+                    if (!currentUser.value || currentUser.value.role !== 'student') return [];
+                    const myCourseIds = enrollments.value
+                        .filter(e => e.studentId === currentUser.value.id)
+                        .map(e => e.courseId);
+                    return courses.value.filter(c => !myCourseIds.includes(c.id));
+                });
+                
+                // 学生已加入课程
+                const myCourses = computed(() => {
+                    if (!currentUser.value || currentUser.value.role !== 'student') return [];
+                    return enrollments.value
+                        .filter(e => e.studentId === currentUser.value.id)
+                        .map(e => ({
+                            ...e,
+                            course: courses.value.find(c => c.id === e.courseId)
+                        }))
+                        .filter(e => e.course);
+                });
+                
+                // 教师考试列表
+                const teacherExams = computed(() => {
+                    if (!currentUser.value || currentUser.value.role !== 'teacher') return [];
+                    return exams.value.filter(e => e.teacherId === currentUser.value.id);
+                });
+                
+                // 学生可选考试
+                const availableExams = computed(() => {
+                    if (!currentUser.value || currentUser.value.role !== 'student') return [];
+                    const completedExamIds = submissions.value
+                        .filter(s => s.studentId === currentUser.value.id)
+                        .map(s => s.examId);
+                    return exams.value.filter(e => !completedExamIds.includes(e.id));
+                });
+                
+                // 学生已完成考试
+                const completedExams = computed(() => {
+                    if (!currentUser.value || currentUser.value.role !== 'student') return [];
+                    return submissions.value
+                        .filter(s => s.studentId === currentUser.value.id)
+                        .map(s => ({
+                            ...s,
+                            exam: exams.value.find(e => e.id === s.examId)
+                        }))
+                        .filter(s => s.exam);
+                });
+                
+                // 所有成绩（教师端）
+                const allSubmissions = computed(() => {
+                    if (!currentUser.value || currentUser.value.role !== 'teacher') return [];
+                    return submissions.value
+                        .map(s => ({
+                            ...s,
+                            exam: exams.value.find(e => e.id === s.examId)
+                        }))
+                        .filter(s => s.exam && s.exam.teacherId === currentUser.value.id);
+                });
+                
+                // 我的成绩（学生端）
+                const mySubmissions = computed(() => {
+                    if (!currentUser.value || currentUser.value.role !== 'student') return [];
+                    return submissions.value
+                        .filter(s => s.studentId === currentUser.value.id)
+                        .map(s => ({
+                            ...s,
+                            exam: exams.value.find(e => e.id === s.examId)
+                        }))
+                        .filter(s => s.exam);
+                });
+                
+                // ==================== 方法 ====================
+                
+                // 登录处理
+                const handleLogin = () => {
+                    if (!loginForm.username.trim() || !loginForm.password) {
+                        showToast('请填写用户名和密码', 'error');
+                        return;
+                    }
+                    
+                    const users = loadFromStorage('virtual_classroom_users') || [];
+                    
+                    let user = users.find(u => 
+                        u.username === loginForm.username && 
+                        u.password === loginForm.password &&
+                        u.role === loginForm.role
+                    );
+                    
+                    if (!user) {
+                        user = {
+                            id: generateId(),
+                            username: loginForm.username,
+                            password: loginForm.password,
+                            role: loginForm.role,
+                            createdAt: getCurrentTime()
+                        };
+                        users.push(user);
+                        saveToStorage('virtual_classroom_users', users);
+                        showToast('账户已自动注册并登录', 'success');
+                    } else {
+                        showToast('登录成功', 'success');
+                    }
+                    
+                    currentUser.value = user;
+                    isLoggedIn.value = true;
+                    saveToStorage('virtual_classroom_current_user', user);
+                    
+                    loginForm.username = '';
+                    loginForm.password = '';
+                };
+                
+                // 退出登录
+                const handleLogout = () => {
+                    currentUser.value = null;
+                    isLoggedIn.value = false;
+                    currentPage.value = 'courses';
+                    localStorage.removeItem('virtual_classroom_current_user');
+                    showToast('已退出登录', 'info');
+                };
+                
+                // 创建课程
+                const createCourse = () => {
+                    if (!newCourse.name.trim() || !newCourse.description.trim() || !newCourse.startTime || !newCourse.endTime) {
+                        showToast('请填写完整的课程信息', 'error');
+                        return;
+                    }
+                    
+                    const course = {
+                        id: generateId(),
+                        name: newCourse.name,
+                        description: newCourse.description,
+                        startTime: newCourse.startTime,
+                        endTime: newCourse.endTime,
+                        teacherId: currentUser.value.id,
+                        teacherName: currentUser.value.username,
+                        courseware: null,
+                        createdAt: getCurrentTime()
+                    };
+                    
+                    courses.value.push(course);
+                    saveAllData();
+                    
+                    newCourse.name = '';
+                    newCourse.description = '';
+                    newCourse.startTime = '';
+                    newCourse.endTime = '';
+                    showCreateCourseModal.value = false;
+                    
+                    showToast('课程创建成功', 'success');
+                };
+                
+                // 删除课程
+                const deleteCourse = (courseId) => {
+                    if (!confirm('确定要删除这门课程吗？相关的课件也会被删除。')) {
+                        return;
+                    }
+                    
+                    courses.value = courses.value.filter(c => c.id !== courseId);
+                    enrollments.value = enrollments.value.filter(e => e.courseId !== courseId);
+                    exams.value = exams.value.filter(e => e.courseId !== courseId);
+                    
+                    saveAllData();
+                    showToast('课程已删除', 'success');
+                };
+                
+                // 查看课程的学生列表
+                const viewCourseStudents = (course) => {
+                    selectedCourse.value = course;
+                    enrolledStudents.value = enrollments.value
+                        .filter(e => e.courseId === course.id)
+                        .map(e => ({
+                            ...e,
+                            studentName: e.studentName || '学生'
+                        }));
+                    showStudentListModal.value = true;
+                };
+                
+                // 获取已加入的学生
+                const getEnrolledStudents = (courseId) => {
+                    return enrollments.value.filter(e => e.courseId === courseId);
+                };
+                
+                // 发布/编辑课件
+                const publishCourseware = (course) => {
+                    selectedCourse.value = course;
+                    if (course.courseware) {
+                        coursewareForm.title = course.courseware.title;
+                        coursewareForm.content = course.courseware.content;
+                    } else {
+                        coursewareForm.title = '';
+                        coursewareForm.content = '';
+                    }
+                    showCoursewareModal.value = true;
+                };
+                
+                // 保存课件
+                const saveCourseware = () => {
+                    if (!coursewareForm.title.trim() || !coursewareForm.content.trim()) {
+                        showToast('请填写课件标题和内容', 'error');
+                        return;
+                    }
+                    
+                    const courseIndex = courses.value.findIndex(c => c.id === selectedCourse.value.id);
+                    if (courseIndex !== -1) {
+                        courses.value[courseIndex].courseware = {
+                            title: coursewareForm.title,
+                            content: coursewareForm.content,
+                            updatedAt: getCurrentTime()
+                        };
+                        saveAllData();
+                    }
+                    
+                    showCoursewareModal.value = false;
+                    showToast('课件保存成功', 'success');
+                };
+                
+                // 查看课件
+                const viewCourseware = (course) => {
+                    selectedCourse.value = course;
+                    showViewCoursewareModal.value = true;
+                };
+                
+                // 学生加入课程
+                const joinCourse = (courseId) => {
+                    const course = courses.value.find(c => c.id === courseId);
+                    if (!course) return;
+                    
+                    const enrollment = {
+                        id: generateId(),
+                        courseId: courseId,
+                        studentId: currentUser.value.id,
+                        studentName: currentUser.value.username,
+                        completed: false,
+                        enrolledAt: getCurrentTime()
+                    };
+                    
+                    enrollments.value.push(enrollment);
+                    saveAllData();
+                    showToast(`已成功加入课程「${course.name}」`, 'success');
+                };
+                
+                // 标记课程已学完
+                const markAsCompleted = (courseId) => {
+                    const enrollmentIndex = enrollments.value.findIndex(
+                        e => e.courseId === courseId && e.studentId === currentUser.value.id
+                    );
+                    
+                    if (enrollmentIndex !== -1) {
+                        enrollments.value[enrollmentIndex].completed = true;
+                        saveAllData();
+                        showToast('已标记为已学完', 'success');
+                    }
+                };
+                
+                // 添加题目
+                const addQuestion = (type) => {
+                    newExam.questions.push({
+                        type: type,
+                        text: '',
+                        score: 10,
+                        optionsText: type === 'choice' ? 'A. \nB. \nC. \nD. ' : '',
+                        options: type === 'choice' ? [] : [],
+                        correctAnswer: ''
+                    });
+                };
+                
+                // 删除题目
+                const removeQuestion = (index) => {
+                    newExam.questions.splice(index, 1);
+                };
+                
+                // 创建考试
+                const createExam = () => {
+                    if (!newExam.title.trim() || !newExam.courseId || !newExam.examTime || !newExam.duration) {
+                        showToast('请填写考试名称、选择关联课程、设置考试时间和时长', 'error');
+                        return;
+                    }
+                    
+                    if (newExam.duration < 1 || newExam.duration > 480) {
+                        showToast('考试时长应在 1-480 分钟之间', 'error');
+                        return;
+                    }
+                    
+                    if (newExam.questions.length === 0) {
+                        showToast('请至少添加一道题目', 'error');
+                        return;
+                    }
+                    
+                    for (let i = 0; i < newExam.questions.length; i++) {
+                        const q = newExam.questions[i];
+                        if (!q.text.trim()) {
+                            showToast(`第 ${i + 1} 题的题目内容不能为空`, 'error');
+                            return;
+                        }
+                        if (!q.correctAnswer.trim()) {
+                            showToast(`第 ${i + 1} 题的正确答案不能为空`, 'error');
+                            return;
+                        }
+                        if (q.type === 'choice' && q.optionsText.trim()) {
+                            q.options = q.optionsText.split('\n').filter(o => o.trim());
+                        }
+                    }
+                    
+                    const course = courses.value.find(c => c.id === newExam.courseId);
+                    
+                    const exam = {
+                        id: generateId(),
+                        title: newExam.title,
+                        courseId: newExam.courseId,
+                        courseName: course ? course.name : '',
+                        examTime: newExam.examTime,
+                        duration: newExam.duration,
+                        teacherId: currentUser.value.id,
+                        teacherName: currentUser.value.username,
+                        questions: newExam.questions.map(q => ({
+                            ...q,
+                            options: q.type === 'choice' ? q.optionsText.split('\n').filter(o => o.trim()) : []
+                        })),
+                        createdAt: getCurrentTime()
+                    };
+                    
+                    exams.value.push(exam);
+                    saveAllData();
+                    
+                    newExam.title = '';
+                    newExam.courseId = '';
+                    newExam.examTime = '';
+                    newExam.duration = 60;
+                    newExam.questions = [];
+                    showCreateExamModal.value = false;
+                    
+                    showToast('考试创建成功', 'success');
+                };
+                
+                // 删除考试
+                const deleteExam = (examId) => {
+                    if (!confirm('确定要删除这个考试吗？相关的成绩也会被删除。')) {
+                        return;
+                    }
+                    
+                    exams.value = exams.value.filter(e => e.id !== examId);
+                    submissions.value = submissions.value.filter(s => s.examId !== examId);
+                    
+                    saveAllData();
+                    showToast('考试已删除', 'success');
+                };
+                
+                // 查看考试详情
+                const viewExamDetail = (exam) => {
+                    selectedExam.value = exam;
+                    showExamDetailModal.value = true;
+                };
+                
+                // 获取考试总分
+                const getExamTotalScore = (exam) => {
+                    if (!exam || !exam.questions) return 0;
+                    return exam.questions.reduce((sum, q) => sum + (q.score || 0), 0);
+                };
+                
+                // 获取考试提交记录
+                const getExamSubmissions = (examId) => {
+                    return submissions.value.filter(s => s.examId === examId);
+                };
+                
+                // 开始考试
+                const startExam = (exam) => {
+                    currentExam.value = exam;
+                    examAnswers.value = new Array(exam.questions.length).fill('');
+                    showExamModal.value = true;
+                    
+                    const duration = exam.duration || 60;
+                    startTimer(duration);
+                };
+                
+                // 确认离开考试
+                const confirmLeaveExam = () => {
+                    if (confirm('确定要放弃本次考试吗？已答题目将不会保存。')) {
+                        stopTimer();
+                        showExamModal.value = false;
+                        currentExam.value = null;
+                        examAnswers.value = [];
+                        remainingTime.value = 0;
+                    }
+                };
+                
+                // 提交考试
+                const submitExam = (isAutoSubmit = false) => {
+                    stopTimer();
+                    
+                    if (!isAutoSubmit) {
+                        const unanswered = examAnswers.value.filter(a => !a || a.trim() === '').length;
+                        
+                        if (unanswered > 0) {
+                            if (!confirm(`还有 ${unanswered} 道题目未作答，确定要提交吗？`)) {
+                                startTimer(Math.floor(remainingTime.value / 60) + (remainingTime.value % 60 > 0 ? 1 : 0));
+                                return;
+                            }
+                        } else {
+                            if (!confirm('确定要提交答案吗？提交后不可修改。')) {
+                                startTimer(Math.floor(remainingTime.value / 60) + (remainingTime.value % 60 > 0 ? 1 : 0));
+                                return;
+                            }
+                        }
+                    }
+                    
+                    let totalScore = 0;
+                    const answers = currentExam.value.questions.map((question, index) => {
+                        const studentAnswer = examAnswers.value[index] || '';
+                        const isCorrect = studentAnswer.trim().toUpperCase() === question.correctAnswer.trim().toUpperCase();
+                        
+                        if (isCorrect) {
+                            totalScore += question.score;
+                        }
+                        
+                        return {
+                            questionIndex: index,
+                            studentAnswer: studentAnswer,
+                            correctAnswer: question.correctAnswer,
+                            isCorrect: isCorrect,
+                            score: isCorrect ? question.score : 0
+                        };
+                    });
+                    
+                    const submission = {
+                        id: generateId(),
+                        examId: currentExam.value.id,
+                        studentId: currentUser.value.id,
+                        studentName: currentUser.value.username,
+                        score: totalScore,
+                        answers: answers,
+                        submittedAt: getCurrentTime()
+                    };
+                    
+                    submissions.value.push(submission);
+                    saveAllData();
+                    
+                    showExamModal.value = false;
+                    remainingTime.value = 0;
+                    
+                    currentSubmission.value = {
+                        ...submission,
+                        exam: currentExam.value
+                    };
+                    showExamResultModal.value = true;
+                    
+                    if (isAutoSubmit) {
+                        showToast(`⏰ 考试时间到！自动提交成功，得分：${totalScore} 分`, 'info');
+                    } else {
+                        showToast(`考试提交成功！得分：${totalScore} 分`, 'success');
+                    }
+                };
+                
+                // 查看考试结果
+                const viewExamResult = (submission) => {
+                    currentSubmission.value = submission;
+                    showExamResultModal.value = true;
+                };
+                
+                // 成绩统计 - 平均分
+                const getAverageScore = () => {
+                    if (allSubmissions.value.length === 0) return 0;
+                    const total = allSubmissions.value.reduce((sum, s) => sum + s.score, 0);
+                    return total / allSubmissions.value.length;
+                };
+                
+                // 成绩统计 - 最高分
+                const getMaxScore = () => {
+                    if (allSubmissions.value.length === 0) return 0;
+                    return Math.max(...allSubmissions.value.map(s => s.score));
+                };
+                
+                // 成绩统计 - 最低分
+                const getMinScore = () => {
+                    if (allSubmissions.value.length === 0) return 0;
+                    return Math.min(...allSubmissions.value.map(s => s.score));
+                };
+                
+                // 重置所有数据
+                const confirmResetAllData = () => {
+                    if (!confirm('确定要重置所有数据吗？此操作不可恢复！')) {
+                        return;
+                    }
+                    
+                    if (!confirm('再次确认：所有数据将被永久删除，确定继续？')) {
+                        return;
+                    }
+                    
+                    localStorage.removeItem('virtual_classroom_courses');
+                    localStorage.removeItem('virtual_classroom_exams');
+                    localStorage.removeItem('virtual_classroom_enrollments');
+                    localStorage.removeItem('virtual_classroom_submissions');
+                    localStorage.removeItem('virtual_classroom_users');
+                    localStorage.removeItem('virtual_classroom_current_user');
+                    
+                    courses.value = [];
+                    exams.value = [];
+                    enrollments.value = [];
+                    submissions.value = [];
+                    currentUser.value = null;
+                    isLoggedIn.value = false;
+                    currentPage.value = 'courses';
+                    
+                    showToast('所有数据已重置', 'success');
+                };
+                
+                // ==================== 生命周期 ====================
+                
+                onMounted(() => {
+                    loadAllData();
+                });
+                
+                // ==================== 返回值 ====================
+                
+                return {
+                    // 状态
+                    toasts,
+                    isLoggedIn,
+                    currentUser,
+                    currentPage,
+                    loginForm,
+                    
+                    // 课程相关
+                    courses,
+                    showCreateCourseModal,
+                    showStudentListModal,
+                    showCoursewareModal,
+                    showViewCoursewareModal,
+                    selectedCourse,
+                    enrolledStudents,
+                    newCourse,
+                    coursewareForm,
+                    
+                    // 考试相关
+                    exams,
+                    showCreateExamModal,
+                    showExamDetailModal,
+                    showExamModal,
+                    showExamResultModal,
+                    selectedExam,
+                    currentExam,
+                    currentSubmission,
+                    examAnswers,
+                    newExam,
+                    
+                    // 倒计时相关
+                    remainingTime,
+                    isTimerRunning,
+                    
+                    // 选课相关
+                    enrollments,
+                    
+                    // 成绩相关
+                    submissions,
+                    
+                    // 计算属性
+                    teacherCourses,
+                    availableCourses,
+                    myCourses,
+                    teacherExams,
+                    availableExams,
+                    completedExams,
+                    allSubmissions,
+                    mySubmissions,
+                    
+                    // 方法
+                    handleLogin,
+                    handleLogout,
+                    createCourse,
+                    deleteCourse,
+                    viewCourseStudents,
+                    getEnrolledStudents,
+                    publishCourseware,
+                    saveCourseware,
+                    viewCourseware,
+                    joinCourse,
+                    markAsCompleted,
+                    addQuestion,
+                    removeQuestion,
+                    createExam,
+                    deleteExam,
+                    viewExamDetail,
+                    getExamTotalScore,
+                    getExamSubmissions,
+                    startExam,
+                    confirmLeaveExam,
+                    submitExam,
+                    viewExamResult,
+                    getAverageScore,
+                    getMaxScore,
+                    getMinScore,
+                    confirmResetAllData,
+                    
+                    // 倒计时相关方法
+                    formatRemainingTime,
+                    startTimer,
+                    stopTimer,
+                    autoSubmitExam
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
